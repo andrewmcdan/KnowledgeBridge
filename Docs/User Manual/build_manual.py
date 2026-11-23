@@ -27,10 +27,11 @@ try:
     from reportlab.lib.enums import TA_LEFT
     from reportlab.lib.pagesizes import letter
     from reportlab.lib.styles import ParagraphStyle
+    from reportlab.lib.utils import ImageReader
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
     from reportlab.platypus import (
-        BaseDocTemplate, Frame, HRFlowable, Indenter, ListFlowable, ListItem,
+        BaseDocTemplate, Frame, HRFlowable, Image, Indenter, KeepTogether, ListFlowable, ListItem,
         LongTable, NextPageTemplate, PageBreak, PageTemplate, Paragraph,
         Preformatted, Spacer, TableStyle,
     )
@@ -96,6 +97,17 @@ def close_at(tokens: list, start: int) -> int:
         if depth == 0:
             return index
     raise ManualError(f"Unclosed Markdown block: {tokens[start].type}")
+
+
+def standalone_figure(tokens: list, index: int) -> bool:
+    token = tokens[index]
+    return (
+        index > 0
+        and tokens[index - 1].type == "paragraph_open"
+        and tokens[index - 1].level == 0
+        and len(token.children or []) == 1
+        and token.children[0].type == "image"
+    )
 
 
 class Sources:
@@ -166,15 +178,35 @@ class Sources:
                     self.chapter_targets[path.name] = anchor
         # Plan every destination before resolving forward references.
         for chapter in self.chapters:
-            for token in chapter.tokens:
+            for index, token in enumerate(chapter.tokens):
                 if token.type not in BLOCK_TYPES:
                     raise ManualError(f"Unsupported Markdown block {token.type!r} in {chapter.path.name}.")
                 for child in token.children or []:
+                    if child.type == "image":
+                        if not standalone_figure(chapter.tokens, index):
+                            raise ManualError(f"Place each image in its own top-level paragraph: {chapter.path.name}")
+                        self.figure_path(chapter.path, child)
+                        continue
                     if child.type not in INLINE_TYPES:
                         raise ManualError(f"Unsupported inline content {child.type!r} in {chapter.path.name}.")
                     if child.type == "link_open":
                         self.resolve_link(chapter.path, child.attrGet("href"))
                         self.link_count += 1
+
+    def figure_path(self, source: Path, image) -> Path:
+        target = image.attrGet("src")
+        parts = urlsplit(target)
+        path = (source.parent / unquote(parts.path)).resolve()
+        if (
+            parts.scheme or parts.netloc or parts.query or parts.fragment
+            or path.suffix.lower() != ".png"
+            or not path.is_relative_to(self.directory / "figures")
+            or not path.is_file()
+        ):
+            raise ManualError(f"Use a local PNG image under figures/ in {source.name}: {target}")
+        if not image.content.strip():
+            raise ManualError(f"Give the image a descriptive caption in {source.name}: {target}")
+        return path
 
     def resolve_link(self, source: Path, target: str) -> str:
         parts = urlsplit(target)
@@ -400,6 +432,19 @@ class Renderer:
         ]))
         return table
 
+    def figure(self, chapter: Chapter, token):
+        path = self.source.figure_path(chapter.path, token)
+        try:
+            reader = ImageReader(str(path))
+            width, height = reader.getSize()
+            reader.getRGBData()
+        except Exception as exc:
+            raise ManualError(f"Cannot read the figure {path.name}: {exc}") from exc
+        scale = min(TEXT_WIDTH / width, 395 / height)
+        image = Image(str(path), width * scale, height * scale, hAlign="LEFT")
+        caption = Paragraph(escape(token.content), self.style["Small"])
+        return KeepTogether([Spacer(1, 7), image, Spacer(1, 5), caption])
+
     def blocks(self, chapter: Chapter, start=0, end=None, paragraph_style="Body") -> list:
         tokens = chapter.tokens
         end = len(tokens) if end is None else end
@@ -415,7 +460,11 @@ class Renderer:
                 story.append(Heading(self.inline(tokens[index + 1], chapter.path), self.style[f"H{level}"], title, self.source.anchors[(chapter.path.name, index)], level))
                 index += 3
             elif kind == "paragraph_open":
-                story.append(Paragraph(self.inline(tokens[index + 1], chapter.path), self.style[paragraph_style]))
+                inline = tokens[index + 1]
+                if standalone_figure(tokens, index + 1):
+                    story.append(self.figure(chapter, inline.children[0]))
+                else:
+                    story.append(Paragraph(self.inline(inline, chapter.path), self.style[paragraph_style]))
                 index += 3
             elif kind in {"bullet_list_open", "ordered_list_open"}:
                 closing = close_at(tokens, index)

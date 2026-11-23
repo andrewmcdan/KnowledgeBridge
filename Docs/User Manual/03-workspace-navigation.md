@@ -13,6 +13,8 @@
 
 Select an entry in the left sidebar. The KnowledgeBridge brand link opens Ask AI. **Collapse** makes the sidebar smaller; **Expand sidebar** restores it. On a narrow screen, use **Toggle navigation** to open or close the menu. Selecting a destination closes the mobile menu.
 
+![Figure 2. Administrator sidebar. Open Ask AI (1) to ask a question or Knowledge Base (2) to browse sources. Uploads (3) and Admin (4) are administrator controls.](figures/navigation.png)
+
 ## Use the top search field
 
 **Search knowledge base** filters the Knowledge Base by document title or document type. Type a term and press Enter to open that view. It is not a full-text or semantic query field. To search document passages or ask a question, open [Ask AI](04-ask-ai.md).

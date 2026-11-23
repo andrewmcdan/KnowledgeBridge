@@ -55,7 +55,9 @@ If the Jira toolbar is absent, ask the operator to verify configuration and reac
 
 ## Report a useful problem
 
-Send the administrator or project maintainer:
+Contact your deployment administrator directly for sign-in, permissions, configuration, or incidents involving private workspace data. For a reproducible product bug, search [KnowledgeBridge GitHub Issues](https://github.com/andrewmcdan/KnowledgeBridge/issues) for an existing report. If you find none, sign in to GitHub and select **New issue**. The tracker is public, so use synthetic examples and send sensitive details privately to your administrator.
+
+Include these details when they are appropriate for the support channel:
 
 - The affected screen and exact steps, including the selected mode or action.
 - A safe timestamp and your role, not your password or token.

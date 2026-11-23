@@ -56,7 +56,8 @@ An explicit relative `--output` path is resolved from your current working direc
 - Keep each top-level section in its own `NN-lowercase-name.md` file. Numbers must be unique and consecutive, beginning at `01`.
 - Begin each file with one H1 title, such as `# 4. Ask AI: search and cited answers`. Its number must match the filename. Use H2/H3 for subsections; H1/H2 enter the PDF contents and bookmarks.
 - Write UTF-8 files with LF endings and a final newline. The builder checks the chapter files before generating output.
-- Use paragraphs, emphasis, inline code, ordered/bulleted lists (including nested lists), blockquote notes, fenced code blocks, horizontal rules, and pipe tables. HTML is escaped; images and unsupported token types fail validation instead of being silently dropped.
+- Use paragraphs, emphasis, inline code, ordered/bulleted lists (including nested lists), blockquote notes, fenced code blocks, horizontal rules, and pipe tables. HTML is escaped, and unsupported token types fail validation.
+- Store annotated screenshots as local PNG files in `figures/`. Put each image in a paragraph by itself, for example `![Figure 1. Sign-in controls and their purpose.](figures/sign-in.png)`. The alt text also appears as the PDF caption. Explain each numbered annotation in the caption or adjacent steps. Use synthetic examples and crop to the relevant controls so the labels remain legible at page width.
 - Link to another chapter using its Markdown filename, optionally with its Markdown heading fragment. The PDF converts these to internal destinations. All chapter link targets must exist.
 - Relative links to other repository files are checked and become HTTPS links to the inspected product revision in `manual.json`. Normal HTTP/HTTPS and mail links remain external; no network access is needed to build them.
 - Update this index when adding or renumbering chapters. The builder discovers the chapters; there is no separate hardcoded PDF section list to maintain.
@@ -88,4 +89,4 @@ Check that the table of contents and bookmarks include every section, displayed 
 
 ## Content verification boundaries
 
-The chapters are grounded in the current UI components, backend contracts, validation/configuration, and maintained project documentation. Source references are listed in the final chapter. Planned features and placeholder controls are called out explicitly. The manual does not claim that a live provider, Jira site, or browser acceptance session was run while writing it. Recheck source behavior when adding screenshots or changing workflows.
+The chapters are grounded in the UI components, backend contracts, validation, configuration, and maintained project documentation. Source references are listed in the final chapter. Planned features and placeholder controls are called out explicitly. The figures show the application running locally in Edge with synthetic data, the in-memory knowledge engine, a simulated synthesis response, and Jira's in-memory sample project. Recheck the relevant browser workflow when updating a screenshot or changing instructions.

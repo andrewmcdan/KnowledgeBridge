@@ -17,6 +17,8 @@ The visible **Entities**, **Connections**, and **Source documents** totals descr
 5. Select an entity or a link. Review the details panel and open its source documents.
 6. Use **Clear selection** to reset the inspector, or **Clear filters** to return to the broader snapshot.
 
+![Figure 6. Knowledge map controls. Filter by name (1), set the minimum number of shared documents for a link (2), or switch to List view (3).](figures/knowledge-map.png)
+
 Selecting a node shows its summary, connected entities, and source documents. Selecting a link shows the documents shared by the two entities. An isolated node can legitimately remain visible when no connection meets the filters.
 
 ## Move around the 3D view

@@ -20,6 +20,8 @@ If a document is absent, check the spelling, clear the search, refresh the list,
 4. Expand **Detected entities** to inspect the associated detections, their status, and source links.
 5. Use **Close document** or Escape when finished.
 
+![Figure 5. Document preview. Expand Metadata (1) and Detected entities (2) as needed. Select Close document (3) to return to the previous screen.](figures/document-preview.png)
+
 Markdown front matter is shown as metadata rather than mixed into the main body. Malformed metadata can be retained with an explanatory message while the document body stays readable. A PDF or Word upload is shown as extracted Markdown/text, not as an exact reproduction of its original page layout. A video source is represented by its transcript; the preview is not a video player or timestamp-seeking interface.
 
 The preview does not execute embedded HTML. Remote images may be represented as links instead of loaded images. Follow external links only when appropriate for your workspace. The document viewer is not a download/export-original-file tool.

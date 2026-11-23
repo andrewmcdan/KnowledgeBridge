@@ -47,6 +47,8 @@ Choose the appropriate **Document state** filter, locate the item, select an act
 
 Refresh the list after a state change or uncertain result. If the engine cannot complete the requested exclusion or reindexing, the application reports failure instead of claiming the transition succeeded. Do not repeatedly replay a destructive action without first checking the current state.
 
+![Figure 9. Move to Trash confirmation. Verify the document title (1), then cancel (2) or move the item to Trash (3). To recover it later, select the Trash filter and choose Restore.](figures/document-lifecycle.png)
+
 ## Permanent deletion and retention
 
 Permanent deletion requires typing **DELETE** in the confirmation dialog. It removes application content, associated attempts/entity memberships, orphaned associated entities, and any retained source file, and clears cached answers that could contain removed text. It cannot be undone using Restore.

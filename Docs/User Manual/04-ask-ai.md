@@ -10,13 +10,14 @@ Only active, completed documents are eligible. Search results can be shorter tha
 
 1. Open **Ask AI** and select **Search**.
 2. Enter a focused question or phrase in **Message KnowledgeBridge**. For example: `What approval is required for a software purchase?`
-3. Set **Result limit** to an integer from 1 to 50. The default is 10.
-4. Select **Submit question** or press Enter. Use Shift+Enter for a new line.
-5. Review the ranked excerpts. Select **View document** on a relevant result to read its full source.
+3. Select **Submit question** or press Enter. Use Shift+Enter for a new line.
+4. Review the ranked excerpts. Select **View document** on a relevant result to read its full source.
+
+![Figure 3. Ask AI composer. Enter a question (1), choose Search or Synthesis (2), and submit (3).](figures/ask-ai.png)
 
 Search questions accept up to 1,000 UTF-16 code units after surrounding whitespace is removed. Most ordinary characters use one code unit; many emoji use two. Internal line breaks and spacing are preserved. Blank questions and NUL characters are rejected. Invalid limits or questions show a message and remain editable.
 
-The result limit applies only to Search. Raising it asks for more hits, not a stronger guarantee of relevance. Multiple matching passages can come from the same document and are intentionally kept as separate results.
+Search requests up to 10 hits by default. The **Result limit** field accepts integers from 1 to 50 but is visually hidden in this release. Multiple matching passages can come from the same document and appear as separate results.
 
 ## Request a synthesis
 
@@ -25,6 +26,8 @@ The result limit applies only to Search. Raising it asks for more hits, not a st
 3. Submit and wait for the answer. A request already in progress cannot be submitted again until it finishes or is canceled locally.
 4. Read the answer together with its **Citations**, **Knowledge gaps**, and **Warnings**.
 5. Open the source citations to verify the exact language and context before using the answer in a decision.
+
+![Figure 4. Simulated synthesis response. Read the answer (1), then select the source under Citations (2) to open the document.](figures/synthesis-citation.png)
 
 An **AI-generated with citations** label identifies generated synthesis. **Extractive fallback** means the engine returned source excerpts instead of a complete generated answer. A fallback can still be useful, but should not be presented as a completed AI analysis. Missing citations or gaps mean the evidence may be insufficient; ask an administrator to add or correct sources if needed.
 
