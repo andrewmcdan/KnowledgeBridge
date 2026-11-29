@@ -213,21 +213,66 @@ test("permission, server and network failures in either client retain the active
     }
 });
 
-test("the sign-in screen explains an expired session", () => {
+function renderLoginPage({ sessionExpired = false, search = "", providers = [] } = {}) {
     const module = { exports: {} };
     const source = readFileSync(new URL("../src/features/auth/LoginPage.tsx", import.meta.url), "utf8");
+    const authApi = loadApi("features/auth/authApi", async () => {}).api;
     runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText, {
         module,
         exports: module.exports,
+        URLSearchParams,
+        window: { location: { search, origin: "http://localhost:5173" } },
         require: (specifier) => {
-            if (specifier === "react") return { useState: (value) => [value, () => {}] };
+            if (specifier === "react") {
+                return {
+                    // Server rendering runs no effects, so the provider list is injected as the initial state.
+                    useState: (value) => [Array.isArray(value) ? providers : typeof value === "function" ? value() : value, () => {}],
+                    useEffect: () => {},
+                    useRef: (value) => ({ current: value }),
+                };
+            }
             if (specifier === "react-router-dom") return { useNavigate: () => () => {}, Link: ({ children }) => createElement("a", null, children) };
-            if (specifier === "./useAuth") return { useAuth: () => ({ sessionExpired: true }) };
+            if (specifier === "./useAuth") return { useAuth: () => ({ sessionExpired }) };
             if (specifier === "./AuthPageLayout") return { AuthPageLayout: ({ children }) => children };
+            if (specifier === "./authApi") return authApi;
             return packageRequire(specifier);
         },
     });
-    assert.match(renderToStaticMarkup(createElement(module.exports.LoginPage)), /role="status">Your session expired\. Sign in again to continue\./);
+    return renderToStaticMarkup(createElement(module.exports.LoginPage));
+}
+
+test("the sign-in screen explains an expired session", () => {
+    assert.match(renderLoginPage({ sessionExpired: true }), /role="status">Your session expired\. Sign in again to continue\./);
+});
+
+test("the sign-in screen offers configured providers and explains provider failures", () => {
+    assert.doesNotMatch(renderLoginPage(), /Sign in with/);
+    const markup = renderLoginPage({ providers: [{ id: "microsoft", displayName: "Microsoft" }] });
+    assert.match(markup, /<a class="login-provider" href="\/api\/auth\/oidc\/microsoft\/start\?origin=http%3A%2F%2Flocalhost%3A5173">Sign in with Microsoft<\/a>/);
+    assert.match(renderLoginPage({ search: "?signin_error=EMAIL_IN_USE" }), /role="alert">An account with this email already exists\. Sign in with your password instead\./);
+    assert.match(renderLoginPage({ search: "?signin_error=SOMETHING_NEW" }), /role="alert">We could not sign you in with that account\. Please try again\./);
+    assert.match(renderLoginPage({ search: "?signin_code=one-time" }), /disabled="">Signing in…/);
+});
+
+test("provider sign-in lists valid providers and exchanges a one-time code for a session", async () => {
+    const calls = [];
+    const { api } = loadApi("features/auth/authApi", async (path, options) => {
+        calls.push({ path, options });
+        if (path === "/api/auth/providers") return Response.json([{ id: "microsoft", displayName: "Microsoft" }, { id: 7 }, null]);
+        return Response.json({ token: "signed-token", expiresAt: "2026-10-26T00:00:00Z", user });
+    });
+    assert.equal(JSON.stringify(await api.getSignInProviders()), JSON.stringify([{ id: "microsoft", displayName: "Microsoft" }]));
+    assert.equal((await api.exchangeSignInCode("one-time")).user.id, 2);
+    assert.equal(calls[1].path, "/api/auth/oidc/exchange");
+    assert.equal(calls[1].options.method, "POST");
+    assert.deepEqual(JSON.parse(calls[1].options.body), { code: "one-time" });
+
+    const unavailable = loadApi("features/auth/authApi", async () => new Response("<html>down</html>", { status: 503 })).api;
+    assert.equal((await unavailable.getSignInProviders()).length, 0);
+    const used = loadApi("features/auth/authApi", async () => new Response(null, { status: 401 })).api;
+    await assert.rejects(used.exchangeSignInCode("used"), { message: "Your sign-in took too long or was already used. Please try again." });
+    const invalid = loadApi("features/auth/authApi", async () => Response.json({ ...user, role: "OWNER" })).api;
+    await assert.rejects(invalid.exchangeSignInCode("code"), { message: "The server returned an invalid sign-in response." });
 });
 
 test("logout uses POST with the captured token and accepts an empty 204", async () => {

@@ -37,7 +37,7 @@ Login page → GET /api/auth/oidc/microsoft/start?origin=<frontend origin>
   302 → Microsoft sign-in and consent
 Microsoft 302 → GET <origin>/api/auth/oidc/microsoft/callback?code&state   (binding cookie sent back)
   backend claims the attempt, exchanges code + verifier, validates the ID token, finds or creates the user
-  302 → <origin>/auth/callback?code=<one-time handoff code>
+  302 → <origin>/?signin_code=<one-time handoff code>
 Frontend → POST /api/auth/oidc/exchange {code}
   backend consumes the handoff code → 200 { token, expiresAt, user }   (same body as password login)
 ```
@@ -47,9 +47,9 @@ Frontend → POST /api/auth/oidc/exchange {code}
 3. **Callback.** Microsoft redirects the browser to the callback with a code and the state. The request carries no KnowledgeBridge JWT, so the route is public; the state and binding cookie authorize it instead. The backend claims the matching attempt in one atomic statement, which also makes the state single-use.
 4. **Code exchange and validation.** The backend sends the code, verifier, and client secret to Microsoft's token endpoint and validates the returned ID token (see [ID token checks](#id-token-checks)).
 5. **Account.** The user is found by provider identity or created (see [Accounts](#accounts)).
-6. **Handoff.** The backend cannot put the session JWT in a URL, where it could end up in history or logs. It stores a hash of a one-time handoff code, valid for one minute, and redirects to the frontend's `/auth/callback?code=…`. The frontend posts the code to `/api/auth/oidc/exchange` and receives the normal login response.
+6. **Handoff.** The backend cannot put the session JWT in a URL, where it could end up in history or logs. It stores a hash of a one-time handoff code, valid for one minute, and redirects to the frontend's `/?signin_code=…`. The frontend posts the code to `/api/auth/oidc/exchange` and receives the normal login response.
 
-Any failure after the attempt is claimed deletes it and redirects to `<origin>/login?error=<reason>`.
+Any failure after the attempt is claimed deletes it and redirects to `<origin>/?signin_error=<reason>`.
 
 ## Routes
 
@@ -59,7 +59,7 @@ All are public in `SecurityConfiguration`; start and callback are browser naviga
 |---|---|---|
 | `GET` | `/api/auth/providers` | `[{ "id": "microsoft", "displayName": "Microsoft" }]`, only configured providers |
 | `GET` | `/api/auth/oidc/{provider}/start?origin=` | `302` to the provider and the binding cookie. `404` unknown provider, `400` origin not allowed |
-| `GET` | `/api/auth/oidc/{provider}/callback` | `302` to `/auth/callback?code=` or `/login?error=`, and clears the cookie. `404` unknown provider |
+| `GET` | `/api/auth/oidc/{provider}/callback` | `302` to `/?signin_code=` or `/?signin_error=`, and clears the cookie. `404` unknown provider |
 | `POST` | `/api/auth/oidc/exchange` `{ "code": "…" }` | `200` login response. `401` unknown, used, or expired code, or disabled account. `400` blank code |
 
 ### Error reasons

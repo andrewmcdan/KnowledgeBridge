@@ -120,7 +120,7 @@ class OidcSignInFlowTests {
 		mvc.perform(get("/api/auth/oidc/microsoft/start").param("origin", "https://evil.example"))
 				.andExpect(status().isBadRequest());
 		assertRedirect(mvc.perform(get(CALLBACK_PATH).param("state", "unknown")).andReturn(),
-				ORIGIN + "/login?error=EXPIRED");
+				ORIGIN + "/?signin_error=EXPIRED");
 		mvc.perform(get("/api/auth/oidc/google/callback").param("state", "x")).andExpect(status().isNotFound());
 	}
 
@@ -131,7 +131,7 @@ class OidcSignInFlowTests {
 		Started started = start(ORIGIN);
 		MvcResult callback = callback(started, "auth-code");
 		String location = callback.getResponse().getHeader(HttpHeaders.LOCATION);
-		assertThat(location).startsWith(ORIGIN + "/auth/callback?code=");
+		assertThat(location).startsWith(ORIGIN + "/?signin_code=");
 		assertThat(callback.getResponse().getHeader(HttpHeaders.SET_COOKIE)).contains("Max-Age=0");
 
 		Map<String, Object> user = jdbc.queryForMap(
@@ -163,13 +163,13 @@ class OidcSignInFlowTests {
 		Started started = start(ORIGIN);
 
 		assertRedirect(mvc.perform(get(CALLBACK_PATH).param("state", started.state()).param("code", "auth-code"))
-				.andReturn(), ORIGIN + "/login?error=EXPIRED");
+				.andReturn(), ORIGIN + "/?signin_error=EXPIRED");
 		assertRedirect(mvc.perform(get(CALLBACK_PATH).param("code", "auth-code")
 				.cookie(new Cookie(OidcController.BINDING_COOKIE, started.binding()))).andReturn(),
-				ORIGIN + "/login?error=EXPIRED");
+				ORIGIN + "/?signin_error=EXPIRED");
 		assertThat(callback(started, "auth-code").getResponse().getHeader(HttpHeaders.LOCATION))
-				.startsWith(ORIGIN + "/auth/callback?code=");
-		assertRedirect(callback(started, "auth-code"), ORIGIN + "/login?error=EXPIRED");
+				.startsWith(ORIGIN + "/?signin_code=");
+		assertRedirect(callback(started, "auth-code"), ORIGIN + "/?signin_error=EXPIRED");
 	}
 
 	@Test
@@ -177,19 +177,19 @@ class OidcSignInFlowTests {
 		Started cancelled = start(ORIGIN);
 		assertRedirect(mvc.perform(get(CALLBACK_PATH).param("state", cancelled.state())
 				.param("error", "access_denied").cookie(new Cookie(OidcController.BINDING_COOKIE, cancelled.binding())))
-				.andReturn(), ORIGIN + "/login?error=CANCELLED");
+				.andReturn(), ORIGIN + "/?signin_error=CANCELLED");
 
 		identity(new VerifiedIdentity(ISSUER, "object-3", null, "No Email"));
-		assertRedirect(callback(start(ORIGIN), "auth-code"), ORIGIN + "/login?error=EMAIL_MISSING");
+		assertRedirect(callback(start(ORIGIN), "auth-code"), ORIGIN + "/?signin_error=EMAIL_MISSING");
 
 		// The seeded password account owns this address; it must not be linked or replaced.
 		identity(new VerifiedIdentity(ISSUER, "object-4", "ADMIN@acme.example", "Imposter"));
-		assertRedirect(callback(start(ORIGIN), "auth-code"), ORIGIN + "/login?error=EMAIL_IN_USE");
+		assertRedirect(callback(start(ORIGIN), "auth-code"), ORIGIN + "/?signin_error=EMAIL_IN_USE");
 		assertThat(jdbc.queryForObject("SELECT role FROM app_user WHERE email = 'admin@acme.example'", String.class))
 				.isEqualTo("ADMIN");
 
 		when(verifier.verify(any(), eq("id-token"), anyString())).thenThrow(new JwtException("bad signature"));
-		assertRedirect(callback(start(ORIGIN), "auth-code"), ORIGIN + "/login?error=FAILED");
+		assertRedirect(callback(start(ORIGIN), "auth-code"), ORIGIN + "/?signin_error=FAILED");
 
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM oidc_login_attempt", Long.class)).isZero();
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM user_identity", Long.class)).isZero();
@@ -259,7 +259,7 @@ class OidcSignInFlowTests {
 	}
 
 	private static String handoffCode(String location) {
-		return UriComponentsBuilder.fromUriString(location).build().getQueryParams().getFirst("code");
+		return UriComponentsBuilder.fromUriString(location).build().getQueryParams().getFirst("signin_code");
 	}
 
 	private static void assertRedirect(MvcResult result, String location) {

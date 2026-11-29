@@ -1,6 +1,6 @@
 package com.capstone.knowledgebridge.auth.oidc;
 
-/** A sign-in failure the user can act on. Its reason is sent to the frontend as {@code /login?error=<reason>}. */
+/** A sign-in failure the user can act on. Its reason is sent to the frontend as {@code /?signin_error=<reason>}. */
 public class OidcSignInException extends RuntimeException {
 
 	public enum Reason {

@@ -98,7 +98,7 @@ public class OidcSignInService {
 		Optional<Attempt> claimed = attempts.claim(provider.id(), hashOrEmpty(state), hashOrEmpty(browserBinding));
 		if (claimed.isEmpty()) {
 			log.info("Rejected {} sign-in callback: no matching attempt for this browser", providerId);
-			return properties.frontendOrigins().getFirst() + "/login?error=" + Reason.EXPIRED;
+			return properties.frontendOrigins().getFirst() + "/?signin_error=" + Reason.EXPIRED;
 		}
 		Attempt attempt = claimed.get();
 		try {
@@ -112,7 +112,7 @@ public class OidcSignInService {
 			String handoff = OidcSecrets.random();
 			attempts.complete(attempt.id(), OidcSecrets.hash(handoff), userId, properties.handoffTtl());
 			log.info("Completed {} sign-in for user {}", provider.id(), userId);
-			return attempt.frontendOrigin() + "/auth/callback?code=" + handoff;
+			return attempt.frontendOrigin() + "/?signin_code=" + handoff;
 		} catch (OidcSignInException exception) {
 			log.info("Rejected {} sign-in callback: {}", providerId, exception.reason());
 			return failed(attempt, exception.reason());
@@ -136,7 +136,7 @@ public class OidcSignInService {
 
 	private String failed(Attempt attempt, Reason reason) {
 		attempts.delete(attempt.id());
-		return attempt.frontendOrigin() + "/login?error=" + reason;
+		return attempt.frontendOrigin() + "/?signin_error=" + reason;
 	}
 
 	private static String hashOrEmpty(String value) {

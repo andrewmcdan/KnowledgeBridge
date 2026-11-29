@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { authContext, type AuthContextValue, type AuthStatus } from "./AuthContext";
-import { getCurrentUser, login, logout, register, type AuthUser, type LoginResponse } from "./authApi";
+import { exchangeSignInCode, getCurrentUser, login, logout, register, type AuthUser, type LoginResponse } from "./authApi";
 import { AUTH_EXPIRED_EVENT } from "../../api/apiError";
 import { clearStoredToken, getStoredToken, storeToken } from "./authSession";
 
@@ -63,6 +63,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             },
             async signUp(displayName, email, password) {
                 acceptSession(await register(displayName, email, password), false);
+            },
+            async signInWithCode(code) {
+                acceptSession(await exchangeSignInCode(code), false);
             },
             async signOut() {
                 const token = getStoredToken();
