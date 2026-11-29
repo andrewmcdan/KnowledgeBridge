@@ -137,6 +137,22 @@ class RegistrationTests {
 	}
 
 	@Test
+	void providerOnlyAccountsRejectPasswordLoginAndCannotBeClaimedByRegistration() throws Exception {
+		Long id = jdbc.queryForObject(
+				"INSERT INTO app_user (email, password_hash, display_name, role) VALUES ('provider.only@example.test', NULL, 'Provider Only', 'USER') RETURNING id",
+				Long.class);
+		mvc.perform(post("/api/auth/login").contentType("application/json")
+				.content(
+						json.writeValueAsString(Map.of("email", "provider.only@example.test", "password", "anything"))))
+				.andExpect(status().isUnauthorized());
+		mvc.perform(post("/api/auth/register").contentType("application/json")
+				.content(body("Claimant", " Provider.Only@Example.Test ", "claimant-password")))
+				.andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EMAIL_ALREADY_REGISTERED"));
+		assertThat(jdbc.queryForMap("SELECT password_hash, display_name FROM app_user WHERE id = ?", id))
+				.containsEntry("password_hash", null).containsEntry("display_name", "Provider Only");
+	}
+
+	@Test
 	void concurrentRegistrationsCreateOnlyOneAccountForANormalizedEmail() throws Exception {
 		CountDownLatch start = new CountDownLatch(1);
 		try (var executor = Executors.newFixedThreadPool(2)) {

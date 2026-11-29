@@ -100,14 +100,15 @@ public class AuthController {
 				request.email().trim().toLowerCase(Locale.ROOT));
 
 		// One generic failure path: never reveal whether the email or the password was
-		// wrong.
-		if (matches.isEmpty() || !matches.get(0).enabled()
-				|| !passwordEncoder.matches(request.password(), matches.get(0).passwordHash())) {
+		// wrong, or that the account signs in through a provider and has no password.
+		AppUser user = matches.isEmpty() ? null : matches.get(0);
+		if (user == null || !user.enabled() || user.passwordHash() == null
+				|| !passwordEncoder.matches(request.password(), user.passwordHash())) {
 			log.info("Rejected login for {}", request.email());
 			return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
 		}
 
-		return ResponseEntity.ok(createSession(toMeResponse(matches.get(0))));
+		return ResponseEntity.ok(createSession(toMeResponse(user)));
 	}
 
 	@PostMapping("/register")
