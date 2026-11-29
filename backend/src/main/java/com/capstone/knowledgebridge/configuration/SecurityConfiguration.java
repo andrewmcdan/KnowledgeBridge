@@ -42,6 +42,12 @@ public class SecurityConfiguration {
 						.requestMatchers(HttpMethod.OPTIONS, "/api/**").permitAll()
 						.requestMatchers(HttpMethod.POST, "/api/auth/register").permitAll()
 						.requestMatchers("/api/health", "/api/auth/login").permitAll()
+						// Provider sign-in: browser redirects and the handoff exchange carry no bearer token; the
+						// state, browser-binding cookie, and one-time handoff code authorize them instead.
+						.requestMatchers(HttpMethod.GET, "/api/auth/providers", "/api/auth/oidc/*/start",
+								"/api/auth/oidc/*/callback")
+						.permitAll()
+						.requestMatchers(HttpMethod.POST, "/api/auth/oidc/exchange").permitAll()
 						// Reject non-admin writes before MVC parses JSON or uploaded content.
 						.requestMatchers(HttpMethod.POST, "/api/knowledge-items/manual", "/api/knowledge-items/upload",
 								"/api/knowledge-items/video", "/api/knowledge-items/*/retry-ingestion",

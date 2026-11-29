@@ -51,10 +51,12 @@ class OidcSignInMigrationTests {
 	@Test
 	void handoffCodeAndUserMustBeSetTogether() {
 		long userId = user("handoff@example.test");
-		jdbc.update("""
-				INSERT INTO oidc_login_attempt (state_hash, provider, code_verifier, nonce, frontend_origin, expires_at)
-				VALUES (?, 'microsoft', 'verifier', 'nonce', 'http://localhost:5173', now() + interval '10 minutes')
-				""", STATE);
+		jdbc.update(
+				"""
+						INSERT INTO oidc_login_attempt (state_hash, browser_binding_hash, provider, code_verifier, nonce, frontend_origin, expires_at)
+						VALUES (?, ?, 'microsoft', 'verifier', 'nonce', 'http://localhost:5173', now() + interval '10 minutes')
+						""",
+				STATE, STATE);
 
 		assertThatThrownBy(() -> jdbc.update("UPDATE oidc_login_attempt SET user_id = ?", userId))
 				.hasMessageContaining("ck_oidc_login_attempt_handoff");

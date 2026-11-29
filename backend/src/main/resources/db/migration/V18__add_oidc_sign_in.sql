@@ -17,12 +17,14 @@ CREATE TABLE user_identity (
     CONSTRAINT uq_user_identity_user_provider UNIQUE (user_id, provider)
 );
 
--- One in-progress sign-in. state_hash ties the provider redirect to this row; after a successful callback the row
--- carries a one-time handoff code the frontend exchanges for a session JWT. Only hashes of state and handoff codes
--- are stored. Rows are short-lived and deleted when used or expired.
+-- One in-progress sign-in. state_hash ties the provider redirect to this row, and browser_binding_hash ties it to the
+-- browser that started it (an HttpOnly cookie), which blocks login forgery. After a successful callback the row
+-- carries a one-time handoff code the frontend exchanges for a session JWT. Only hashes of state, binding, and handoff
+-- values are stored. Rows are short-lived and deleted when used or expired.
 CREATE TABLE oidc_login_attempt (
     id BIGSERIAL PRIMARY KEY,
     state_hash CHAR(64) NOT NULL UNIQUE,
+    browser_binding_hash CHAR(64) NOT NULL,
     provider VARCHAR(32) NOT NULL,
     code_verifier VARCHAR(128) NOT NULL,
     nonce VARCHAR(128) NOT NULL,
