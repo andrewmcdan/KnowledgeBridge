@@ -2,7 +2,7 @@
     "openapi": "3.0.3",
     "info": {
         "title": "KnowledgeBridge integration and authentication API",
-        "version": "1.4.0",
+        "version": "1.5.0",
         "description": "Canonical contracts for authentication, document ingestion, manual note editing, synthesized answers, and query usage totals. JSON errors use {code,message}. Saved records can have ingestion status FAILED. Other project routes remain outside this specification."
     },
     "servers": [
@@ -531,6 +531,195 @@
                     },
                     "500": {
                         "$ref": "#/components/responses/ApiError"
+                    }
+                }
+            }
+        },
+        "/api/auth/providers": {
+            "get": {
+                "summary": "List configured sign-in providers",
+                "x-roles": [
+                    "Public"
+                ],
+                "security": [],
+                "description": "Only providers with complete credentials are listed. An empty array means only password sign-in is available. See Docs/OAuth-Integration-Design.md.",
+                "responses": {
+                    "200": {
+                        "description": "Configured providers.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/SignInProvider"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/auth/oidc/{provider}/start": {
+            "get": {
+                "summary": "Start provider sign-in (browser navigation)",
+                "x-roles": [
+                    "Public"
+                ],
+                "security": [],
+                "description": "Navigate the browser here; do not fetch it. Stores a sign-in attempt, sets the HttpOnly kb_oidc_binding cookie (SameSite=Lax, path /api/auth/oidc, ten minutes), and redirects to the provider with state, nonce, and an S256 PKCE challenge.",
+                "parameters": [
+                    {
+                        "name": "provider",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "microsoft"
+                        },
+                        "description": "Provider id from GET /api/auth/providers."
+                    },
+                    {
+                        "name": "origin",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "http://localhost:5173"
+                        },
+                        "description": "The frontend origin to return to. Must be listed in OIDC_FRONTEND_ORIGINS."
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Redirect to the provider's authorization endpoint.",
+                        "headers": {
+                            "Location": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "Set-Cookie": {
+                                "schema": {
+                                    "type": "string"
+                                },
+                                "description": "kb_oidc_binding"
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/ApiError"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ApiError"
+                    }
+                }
+            }
+        },
+        "/api/auth/oidc/{provider}/callback": {
+            "get": {
+                "summary": "Provider redirect target (browser navigation)",
+                "x-roles": [
+                    "Public"
+                ],
+                "security": [],
+                "description": "Registered with the provider as <origin>/api/auth/oidc/{provider}/callback. Requires the kb_oidc_binding cookie from start. Claims the attempt once, exchanges the code, validates the ID token, and finds or creates the user by provider identity. Redirects to <origin>/?signin_code=<one-time code> on success or <origin>/?signin_error=<reason> (CANCELLED, EXPIRED, EMAIL_MISSING, EMAIL_IN_USE, FAILED), and clears the cookie.",
+                "parameters": [
+                    {
+                        "name": "provider",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "microsoft"
+                        },
+                        "description": "Provider id from GET /api/auth/providers."
+                    },
+                    {
+                        "name": "state",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "code",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "error",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Sent by the provider instead of code when the user cancels or sign-in fails."
+                    },
+                    {
+                        "name": "kb_oidc_binding",
+                        "in": "cookie",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Redirect to the frontend login page with signin_code or signin_error.",
+                        "headers": {
+                            "Location": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ApiError"
+                    }
+                }
+            }
+        },
+        "/api/auth/oidc/exchange": {
+            "post": {
+                "summary": "Exchange a one-time sign-in code for a bearer token",
+                "x-roles": [
+                    "Public"
+                ],
+                "security": [],
+                "description": "The code from ?signin_code= is valid once for one minute. The response is the same session contract as login.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SignInCodeExchangeRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Same session contract as login.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LoginResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/ApiError"
+                    },
+                    "401": {
+                        "description": "Unknown, used, or expired code, or a disabled account. Empty body."
                     }
                 }
             }
@@ -2335,6 +2524,35 @@
                     },
                     "body": {
                         "type": "string"
+                    }
+                }
+            },
+            "SignInProvider": {
+                "type": "object",
+                "required": [
+                    "id",
+                    "displayName"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "example": "microsoft"
+                    },
+                    "displayName": {
+                        "type": "string",
+                        "example": "Microsoft"
+                    }
+                }
+            },
+            "SignInCodeExchangeRequest": {
+                "type": "object",
+                "required": [
+                    "code"
+                ],
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "minLength": 1
                     }
                 }
             }
