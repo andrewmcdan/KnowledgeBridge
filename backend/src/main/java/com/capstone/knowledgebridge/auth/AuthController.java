@@ -1,7 +1,6 @@
 package com.capstone.knowledgebridge.auth;
 
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
@@ -13,12 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
-import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.jwt.JwtClaimsSet;
-import org.springframework.security.oauth2.jwt.JwtEncoder;
-import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -79,16 +73,12 @@ public class AuthController {
 
 	private final PasswordEncoder passwordEncoder;
 
-	private final JwtEncoder jwtEncoder;
+	private final SessionIssuer sessions;
 
-	private final Duration tokenTtl;
-
-	public AuthController(JdbcTemplate jdbcTemplate, PasswordEncoder passwordEncoder, JwtEncoder jwtEncoder,
-			Duration jwtTokenTtl) {
+	public AuthController(JdbcTemplate jdbcTemplate, PasswordEncoder passwordEncoder, SessionIssuer sessions) {
 		this.jdbcTemplate = jdbcTemplate;
 		this.passwordEncoder = passwordEncoder;
-		this.jwtEncoder = jwtEncoder;
-		this.tokenTtl = jwtTokenTtl;
+		this.sessions = sessions;
 	}
 
 	@PostMapping("/login")
@@ -100,14 +90,15 @@ public class AuthController {
 				request.email().trim().toLowerCase(Locale.ROOT));
 
 		// One generic failure path: never reveal whether the email or the password was
-		// wrong.
-		if (matches.isEmpty() || !matches.get(0).enabled()
-				|| !passwordEncoder.matches(request.password(), matches.get(0).passwordHash())) {
+		// wrong, or that the account signs in through a provider and has no password.
+		AppUser user = matches.isEmpty() ? null : matches.get(0);
+		if (user == null || !user.enabled() || user.passwordHash() == null
+				|| !passwordEncoder.matches(request.password(), user.passwordHash())) {
 			log.info("Rejected login for {}", request.email());
 			return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
 		}
 
-		return ResponseEntity.ok(createSession(toMeResponse(matches.get(0))));
+		return ResponseEntity.ok(sessions.issue(toMeResponse(user)));
 	}
 
 	@PostMapping("/register")
@@ -130,26 +121,7 @@ public class AuthController {
 			return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError("EMAIL_ALREADY_REGISTERED",
 					"An account with this email already exists. Sign in instead."));
 		}
-		return ResponseEntity.status(HttpStatus.CREATED).body(createSession(created.get(0)));
-	}
-
-	private LoginResponse createSession(MeResponse user) {
-		Instant now = Instant.now();
-		Instant expiresAt = now.plus(tokenTtl);
-		JwtClaimsSet claims = JwtClaimsSet.builder()
-				.issuer("knowledgebridge")
-				.subject(Long.toString(user.id()))
-				.issuedAt(now)
-				.expiresAt(expiresAt)
-				.claim("email", user.email())
-				.claim("name", user.displayName())
-				.claim(SecurityConfiguration.ROLE_CLAIM, user.role())
-				.build();
-		JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
-		String token = jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
-
-		log.info("Issued token for user {} ({})", user.id(), user.role());
-		return new LoginResponse(token, expiresAt, user);
+		return ResponseEntity.status(HttpStatus.CREATED).body(sessions.issue(created.get(0)));
 	}
 
 	/**

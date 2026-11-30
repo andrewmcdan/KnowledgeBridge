@@ -11,6 +11,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.capstone.knowledgebridge.auth.AuthController;
+import com.capstone.knowledgebridge.auth.oidc.OidcController;
 import com.capstone.knowledgebridge.jira.model.JiraConnectionStatus;
 import com.capstone.knowledgebridge.jira.model.JiraProject;
 import com.capstone.knowledgebridge.jiraintegration.JiraIntegrationController;
@@ -36,6 +37,8 @@ class CommittedApiContractTests {
 		assertFields("RegistrationRequest", AuthController.RegistrationRequest.class);
 		assertFields("LoginResponse", AuthController.LoginResponse.class);
 		assertFields("AuthUser", AuthController.MeResponse.class);
+		assertFields("SignInProvider", OidcController.ProviderResponse.class);
+		assertFields("SignInCodeExchangeRequest", OidcController.ExchangeRequest.class);
 		assertFields("ManagedUser", UserAdministrationService.ManagedUser.class);
 		assertFields("ApiError", ApiError.class);
 		assertFields("JiraProject", JiraProject.class);

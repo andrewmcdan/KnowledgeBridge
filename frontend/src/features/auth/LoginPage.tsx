@@ -1,17 +1,49 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AuthPageLayout } from "./AuthPageLayout";
+import { getSignInProviders, providerSignInUrl, signInErrorMessage, type SignInProvider } from "./authApi";
 import { useAuth } from "./useAuth";
 
 export function LoginPage() {
     const navigate = useNavigate();
-    const { signIn, sessionExpired } = useAuth();
+    const { signIn, signInWithCode, sessionExpired } = useAuth();
+    // A provider sign-in returns here with ?signin_code= (exchanged for a session) or ?signin_error=.
+    const [signInRedirect] = useState(() => new URLSearchParams(window.location.search));
+    const signInCode = signInRedirect.get("signin_code");
+    const signInReason = signInRedirect.get("signin_error");
+    const exchangeStarted = useRef(false);
+    const [providers, setProviders] = useState<SignInProvider[]>([]);
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
     const [remember, setRemember] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-    const [submitting, setSubmitting] = useState(false);
+    const [error, setError] = useState<string | null>(signInReason ? signInErrorMessage(signInReason) : null);
+    const [submitting, setSubmitting] = useState(Boolean(signInCode));
+
+    useEffect(() => {
+        let active = true;
+        getSignInProviders()
+            .then((available) => {
+                if (active) setProviders(available);
+            })
+            .catch(() => undefined);
+        return () => {
+            active = false;
+        };
+    }, []);
+
+    useEffect(() => {
+        // Remove the one-time code from the address bar and history before using it.
+        if (signInCode || signInReason) window.history.replaceState(null, "", window.location.pathname);
+        if (!signInCode || exchangeStarted.current) return;
+        exchangeStarted.current = true;
+        signInWithCode(signInCode)
+            .then(() => navigate("/ask-ai", { replace: true }))
+            .catch((signInError: unknown) => {
+                setError(signInError instanceof Error ? signInError.message : signInErrorMessage("FAILED"));
+                setSubmitting(false);
+            });
+    }, [navigate, signInCode, signInReason, signInWithCode]);
 
     const submit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -76,6 +108,12 @@ export function LoginPage() {
                 <button className="login-submit" type="submit" disabled={submitting}>
                     {submitting ? "Signing in…" : "Sign in"}
                 </button>
+
+                {providers.map((provider) => (
+                    <a key={provider.id} className="login-provider" href={providerSignInUrl(provider.id, window.location.origin)}>
+                        Sign in with {provider.displayName}
+                    </a>
+                ))}
 
                 <Link className="login-create-account" to="/register">
                     Create account

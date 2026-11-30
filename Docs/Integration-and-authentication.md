@@ -1,12 +1,12 @@
 # Integration and authentication contract
 
-[`openapi.json`](./openapi.json) is the canonical request/response contract for the four knowledge-item endpoints and registration, login, logout, and current-user behavior. Import it into an OpenAPI-compatible client, or use the examples below. Backend contract tests compare its fields and lifecycle enums with application records; frontend tests consume its knowledge-item example.
+[`openapi.json`](./openapi.json) is the canonical request/response contract for the four knowledge-item endpoints and registration, login, provider sign-in, logout, and current-user behavior. Import it into an OpenAPI-compatible client, or use the examples below. Backend contract tests compare its fields and lifecycle enums with application records; frontend tests consume its knowledge-item example.
 
 ## Permissions
 
 | Operation | Anonymous | USER | ADMIN |
 |---|---|---|---|
-| Registration, login and health | Allowed | Allowed | Allowed |
+| Registration, login, provider sign-in and health | Allowed | Allowed | Allowed |
 | Current user and logout | 401 | Allowed | Allowed |
 | Knowledge-item list | 401 | Completed items only | All ingestion statuses |
 | Completed document content, queries, entity browsing | 401 | Allowed | Allowed |
@@ -79,6 +79,19 @@ Send the token as `Authorization: Bearer <token>`. Tokens expire after eight hou
 Unauthorized responses are associated with the bearer token sent on that request. A delayed 401 from a previous session cannot clear a newer login. Logout failures also leave a later login intact.
 
 `POST /api/auth/logout` requires the current bearer token and returns an empty `204`. The frontend calls it and always removes its local token, even if the acknowledgement fails. The backend is stateless: logout does not revoke a captured JWT. That token remains usable until expiry. Server-side revocation, account disabling, and demotion are not added in this change.
+
+### Sign in with Microsoft
+
+When the backend has Microsoft credentials configured, `GET /api/auth/providers` lists it and the login page shows **Sign in with Microsoft** below **Sign in**. The button navigates to `/api/auth/oidc/microsoft/start?origin=<frontend origin>`; Microsoft returns the browser to the backend callback, which redirects to `/?signin_code=<one-time code>`. The login page removes the code from the address bar and posts it to `POST /api/auth/oidc/exchange`, which returns the same `{token, expiresAt, user}` as password login. Provider sessions use session storage, like registration.
+
+```http
+POST /api/auth/oidc/exchange
+Content-Type: application/json
+
+{"code":"<signin_code>"}
+```
+
+A first sign-in creates an enabled `USER` account with no password, matched afterwards by Microsoft's issuer and object id rather than email. If another account already uses the email, sign-in is refused with `?signin_error=EMAIL_IN_USE`; accounts are never linked by email. Other reasons are `CANCELLED`, `EXPIRED`, `EMAIL_MISSING`, and `FAILED`. Password login for a provider-only account returns the usual `401`. Setup, the security design, and the Entra ID registration steps are in [OAuth-Integration-Design.md](./OAuth-Integration-Design.md).
 
 The `users` package still has no repository. Authentication therefore retains its current JDBC lookup and registration insert; the conditional repository refactor remains pending Member 2's implementation.
 

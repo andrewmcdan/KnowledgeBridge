@@ -2124,7 +2124,8 @@ small {
 .login-submit:hover {
     background: #0d4de0;
 }
-.login-create-account {
+.login-create-account,
+.login-provider {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -2138,10 +2139,12 @@ small {
     font-weight: 600;
     text-decoration: none;
 }
-.login-create-account:hover {
+.login-create-account:hover,
+.login-provider:hover {
     background: #eef4ff;
 }
-.login-create-account:focus-visible {
+.login-create-account:focus-visible,
+.login-provider:focus-visible {
     outline: 3px solid #b8d0ff;
     outline-offset: 2px;
 }
