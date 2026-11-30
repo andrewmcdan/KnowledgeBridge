@@ -5,16 +5,66 @@
         BlinkMacSystemFont,
         "Segoe UI",
         sans-serif;
-    color: #131c35;
-    background: #fff;
+    color: var(--text-primary);
+    background: var(--background);
     font-synthesis: none;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     font-weight: 400;
     font-size: 14px;
-    --blue: #155dff;
-    --muted: #65718a;
-    --border: #e2e7ef;
+    --background: #f7f8f4;
+    --surface: #ffffff;
+    --surface-secondary: #eff1eb;
+    --sidebar: #eff1eb;
+    --border: #dfe4db;
+    --blue: #597660;
+    --blue-hover: #3e5945;
+    --accent: #8da88d;
+    --accent-selected: #dde8dc;
+    --accent-subtle: #e8efe6;
+    --primary-foreground: #ffffff;
+    --success: #3e5945;
+    --success-background: #e8efe6;
+    --warning: #88652d;
+    --warning-background: #f5eddc;
+    --error: #a2544c;
+    --error-background: #f3e4e1;
+    --info: #526d82;
+    --info-background: #e7edf2;
+    --muted: #717a70;
+    --text-primary: #2c342d;
+    --text-secondary: #515b52;
+    --text-disabled: #a3ada1;
+    --shadow-sm: 0 2px 6px rgba(44, 52, 45, 0.04);
+}
+[data-theme="dark"] {
+    color-scheme: dark;
+    --background: #191d19;
+    --surface: #252b25;
+    --surface-secondary: #1f241f;
+    --sidebar: #1f241f;
+    --border: #353e35;
+    --border-interactive: #7a8779;
+    --blue: #8da88d;
+    --blue-hover: #a3bba1;
+    --accent: #597660;
+    --accent-selected: #303f32;
+    --accent-subtle: #29362b;
+    --accent-foreground: #b5ccb3;
+    --muted: #969f94;
+    --text-primary: #e6ebe3;
+    --text-secondary: #b8c1b6;
+    --text-disabled: #626d62;
+    --primary-foreground: #19251b;
+    --success: #b5ccb3;
+    --success-background: #29362b;
+    --warning: #d5b77b;
+    --warning-background: #3a3325;
+    --error: #d99b92;
+    --error-background: #3d2b29;
+    --info: #9cb5ca;
+    --info-background: #29343d;
+    --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.16);
 }
 * {
     box-sizing: border-box;
@@ -22,6 +72,7 @@
 body {
     margin: 0;
     min-width: 320px;
+    background: var(--background);
 }
 button,
 input,

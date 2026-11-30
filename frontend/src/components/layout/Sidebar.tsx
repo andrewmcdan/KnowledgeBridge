@@ -1,6 +1,8 @@
 import { NavLink } from "react-router-dom";
 import wordmark from "../../assets/wordmark.png";
+import darkWordmark from "../../assets/wordmark-dark.png";
 import { navigation } from "../../data/navigation";
+import { useDisplayPreferences } from "../../features/preferences/useDisplayPreferences";
 import { Icon } from "../ui/Icon";
 
 interface SidebarProps {
@@ -13,11 +15,12 @@ interface SidebarProps {
 }
 
 export function Sidebar({ collapsed, isAdmin, mobileOpen, service, onNavigate, onToggleCollapsed }: SidebarProps) {
+    const { theme } = useDisplayPreferences();
     return (
         <aside className={`sidebar ${mobileOpen ? "mobile-open" : ""}`}>
             <NavLink className="brand" to="/ask-ai" aria-label="KnowledgeBridge home" onClick={onNavigate}>
-                <img className="wordmark" src={wordmark} alt="KnowledgeBridge" />
-                <img className="compact-logo" src="/logo.png" alt="" />
+                <img className="wordmark" src={theme === "dark" ? darkWordmark : wordmark} alt="KnowledgeBridge" />
+                <img className="compact-logo" src={theme === "dark" ? "/logo-dark.png" : "/logo.png"} alt="" />
             </NavLink>
             <nav aria-label="Main navigation">
                 {navigation

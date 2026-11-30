@@ -16,6 +16,7 @@ import { LoginPage } from "./features/auth/LoginPage";
 import { RegisterPage } from "./features/auth/RegisterPage";
 import { AuthProvider } from "./features/auth/AuthProvider";
 import { useAuth } from "./features/auth/useAuth";
+import { DisplayPreferencesProvider } from "./features/preferences/DisplayPreferencesContext";
 import { useGlobalShortcuts } from "./hooks/useGlobalShortcuts";
 import { useHealthStatus } from "./hooks/useHealthStatus";
 import type { Detail } from "./types/models";
@@ -110,7 +111,9 @@ function AppRoutes() {
 function App() {
     return (
         <AuthProvider>
-            <AppRoutes />
+            <DisplayPreferencesProvider>
+                <AppRoutes />
+            </DisplayPreferencesProvider>
         </AuthProvider>
     );
 }
