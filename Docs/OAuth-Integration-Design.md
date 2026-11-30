@@ -1,8 +1,8 @@
 # Provider sign-in (OAuth / OpenID Connect)
 
 **Owner:** Adrian Edwards
-**Last updated:** 2026-11-29
-**Status:** Backend implemented and tested (Microsoft). Frontend button and callback route, browser verification, and API docs are next. This is a team stretch goal with no sponsor requirement behind it.
+**Last updated:** 2026-11-30
+**Status:** Implemented (backend and frontend) and verified with a live Microsoft sign-in in Docker; in review as PR #64. This is a team stretch goal with no sponsor requirement behind it.
 
 ## Overview
 
@@ -93,6 +93,7 @@ All are public in `SecurityConfiguration`; start and callback are browser naviga
 - If `email` is absent, `preferred_username` is used when it is an address; otherwise `EMAIL_MISSING`.
 - Display names fall back to the email and are cut to 255 characters.
 - Disabled accounts cannot exchange a handoff code.
+- No KnowledgeBridge permission depends on an account's email, so an unverified address cannot grant access. With `OIDC_MICROSOFT_TENANT=common`, though, any directory's admin can set a user's `email` to an address they do not own and create an account that holds it first, blocking the real owner from registering. Deployments should set the tenant to our own tenant id. Requiring the `xms_edov` claim (email domain verified) would close this for `common`.
 
 ### Passwordless accounts
 
@@ -141,7 +142,7 @@ Package `com.capstone.knowledgebridge.auth.oidc`:
 |---|---|---|
 | `OIDC_MICROSOFT_CLIENT_ID` | Entra ID application (client) id. Blank disables Microsoft sign-in | none |
 | `OIDC_MICROSOFT_CLIENT_SECRET` | Client secret **value**. Never committed or logged | none |
-| `OIDC_MICROSOFT_TENANT` | `common` for work, school, and personal accounts, or a tenant id to allow one directory | `common` |
+| `OIDC_MICROSOFT_TENANT` | `common` for work, school, and personal accounts, or a tenant id to allow one directory. Use a tenant id outside local development (see [Accounts](#accounts)) | `common` |
 | `OIDC_FRONTEND_ORIGINS` | Comma-separated origins the backend may redirect to | `http://localhost:5173,http://localhost:3000` |
 
 Ten-minute sign-in and one-minute handoff lifetimes are set in `application.properties`.
@@ -170,26 +171,23 @@ School and work directories may require their own admin's consent before members
 - Keeping provider access or refresh tokens to call provider APIs (for example Teams).
 - Providers other than Microsoft.
 
-## Considered and deferred: OAuth for the Jira connection
+## Follow-ups
 
-The first idea was OAuth for connecting Jira so an admin would not need an API token. Findings:
+- Password login skips the bcrypt check when no account or no password exists, so response time can hint that an email has an account. Low impact, because registration already reports taken emails.
+- Three SHA-256 helpers in the backend could be merged into one.
+- Four migration upgrade tests hard-code `migrationsExecuted` counts although `validate()` already proves every migration ran; confirm whether that is intentional.
 
-- The integration uses Atlassian's Rovo MCP server. Atlassian documents its OAuth for interactive tools (desktop apps, browser extensions) and recommends API tokens for backend services. Redirects other than `localhost` need an organization admin to allowlist them.
-- A spike registered a client dynamically, but authorization failed after consent with `invalid_request`.
-- API-token access was already enabled and working, so there was nothing to fix.
-- Standard Jira OAuth (a developer-console app against the Jira REST API) fits a backend well, but would mean replacing the working MCP adapter late in the semester for a one-time admin convenience.
+## Considered and rejected: OAuth for the Jira connection
 
-Provider sign-in was chosen instead because it reaches every user, is smaller, and changes nothing that already works.
+OAuth for connecting Jira was evaluated first and rejected. Atlassian recommends API tokens for backend services like ours, a spike against its Rovo MCP server failed after consent, and the existing API-token connection already works. Provider sign-in was chosen instead because it reaches every user and changes nothing that already works.
 
 ## Verification log
 
 | Date | Check | Result |
 |---|---|---|
-| 2026-11-28 | Atlassian MCP discovery metadata | Authorization code with S256 PKCE, refresh tokens, and dynamic registration advertised |
-| 2026-11-28 | Atlassian spike: dynamic registration, redirect `http://localhost:8765/callback` | HTTP 201 with a client id |
-| 2026-11-28 | Atlassian spike: authorize with `resource` and `prompt=consent` | Consent shown; after **Allow**, `error=invalid_request` ("Incorrect request parameters"). Cause not identified |
-| 2026-11-29 | Atlassian API-token check with the configured `.env` token | MCP `initialize` and `listJiraProjects` HTTP 200; projects `ACME` and `KAN` |
 | 2026-11-29 | Microsoft spike: tenant `common`, code flow with PKCE and nonce, redirect `http://localhost:5173/api/auth/oidc/microsoft/callback`, personal account | Code exchanged with the client secret. ID token RS256 signature valid against JWKS; `aud`, `nonce`, `exp` valid; `iss` equals `https://login.microsoftonline.com/{tid}/v2.0` |
 | 2026-11-29 | Backend `./gradlew check` | 615 tests pass; `auth.oidc` at 100% line and branch coverage |
+| 2026-11-29 | Live sign-in in Docker with a personal Microsoft account through the login page | Signed in; passwordless `USER` account created and session issued |
+| 2026-11-30 | Pre-PR review: backend `./gradlew check`; frontend `format:check`, `lint`, `test`, `build` | All pass (615 backend tests, 109 frontend tests) |
 
 Claims returned for a personal Microsoft account: `aio`, `aud`, `email`, `exp`, `iat`, `iss`, `name`, `nbf`, `nonce`, `oid`, `preferred_username`, `sub`, `tid`, `ver`. No email-verification claim (`xms_edov`) was present.
