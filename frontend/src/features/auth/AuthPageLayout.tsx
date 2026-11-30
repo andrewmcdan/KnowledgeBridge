@@ -1,12 +1,15 @@
 import type { ReactNode } from "react";
 import wordmark from "../../assets/wordmark.png";
+import darkWordmark from "../../assets/wordmark-dark.png";
+import { useDisplayPreferences } from "../preferences/useDisplayPreferences";
 
 export function AuthPageLayout({ children, labelledBy }: { children: ReactNode; labelledBy: string }) {
+    const { theme } = useDisplayPreferences();
     return (
         <main className="login-page">
             <section className="login-introduction" aria-labelledby="login-introduction-heading">
                 <a className="login-brand" href="/" aria-label="KnowledgeBridge home">
-                    <img src={wordmark} alt="KnowledgeBridge" />
+                    <img src={theme === "dark" ? darkWordmark : wordmark} alt="KnowledgeBridge" />
                 </a>
                 <div className="login-introduction-content">
                     <p className="login-eyebrow">CONNECTED KNOWLEDGE, CLEAR ANSWERS</p>

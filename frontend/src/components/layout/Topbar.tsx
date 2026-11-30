@@ -1,6 +1,7 @@
 import type { FormEvent } from "react";
 import { Icon } from "../ui/Icon";
 import type { AuthUser } from "../../features/auth/authApi";
+import { useDisplayPreferences } from "../../features/preferences/useDisplayPreferences";
 
 interface TopbarProps {
     search: string;
@@ -21,6 +22,7 @@ function initials(name: string): string {
 }
 
 export function Topbar({ search, onSearchChange, onSearchSubmit, onToggleNavigation, onLogout, user }: TopbarProps) {
+    const { theme, setTheme } = useDisplayPreferences();
     const submit = (event: FormEvent) => {
         event.preventDefault();
         onSearchSubmit();
@@ -47,6 +49,19 @@ export function Topbar({ search, onSearchChange, onSearchSubmit, onToggleNavigat
                 </summary>
                 <div className="profile-popover">
                     <p>{user.email}</p>
+                    <details className="display-preferences">
+                        <summary>Display preferences</summary>
+                        <div className="display-preferences-options" role="group" aria-label="Display theme">
+                            <label>
+                                <input type="radio" name="display-theme" value="light" checked={theme === "light"} onChange={() => setTheme("light")} />
+                                Light mode
+                            </label>
+                            <label>
+                                <input type="radio" name="display-theme" value="dark" checked={theme === "dark"} onChange={() => setTheme("dark")} />
+                                Dark mode
+                            </label>
+                        </div>
+                    </details>
                     <button onClick={onLogout}>Sign out</button>
                 </div>
             </details>
