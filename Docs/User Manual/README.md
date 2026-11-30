@@ -49,7 +49,7 @@ python -B build_manual.py
 python -B build_manual.py --output "output/pdf/KnowledgeBridge-User-Manual-review.pdf"
 ```
 
-An explicit relative `--output` path is resolved from your current working directory. The output filename must end in `.pdf`. A successful build replaces an existing output only after the replacement PDF has finished building; a failed build preserves the previous output. The generated `output/` directory is ignored by Git so PDFs and render previews do not become source changes.
+An explicit relative `--output` path is resolved from your current working directory. The output filename must end in `.pdf`. A successful build replaces an existing output only after the replacement PDF has finished building; a failed build preserves the previous output. Git can track the default `KnowledgeBridge-User-Manual.pdf` and ignores alternate builds, render previews, and validation reports under `output/`.
 
 ## Edit or extend the manual
 

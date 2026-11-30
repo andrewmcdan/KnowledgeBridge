@@ -1,2 +1,5 @@
-# Reproducible generated PDFs, render previews, and validation reports.
-/output/
+# Allow the default manual PDF and ignore other generated output.
+/output/*
+!/output/pdf/
+/output/pdf/*
+!/output/pdf/KnowledgeBridge-User-Manual.pdf
