@@ -1,0 +1,45 @@
+# KnowledgeBridge Feasibility Report
+
+Milestone 3 · November 30, 2026
+
+## Recommendation
+
+KnowledgeBridge is feasible as a source-finding and summarization tool for a limited internal pilot. Staff can use it to locate policies, find runbook steps, and prepare briefs from approved internal documents. A cited answer gives staff a place to check the evidence. The pilot should keep purchase approvals, production releases, compliance determinations, and customer commitments in their existing systems with their designated human approvers. [Milestone 3 requirements](07-KnowledgeBridge%20AI-Powered%20Business%20Knowledge%20Management%20Platform-IND%20%281%29.md#milestone-3--evaluation--final-demonstration-weeks-912)
+
+## Evaluation evidence
+
+The November 30 run evaluated 50 synthetic Acme documents, including drafts and archived records. The evaluator generated five questions per document. KnowledgeBridge used GPT-6.2 Astra for synthesis and `text-embedding-3-large` for retrieval. The evaluator used Claude Haiku 4.5 to generate questions and GPT-4.1 to validate the benchmarks and score the answers. The run recorded zero cache hits. [Corpus description](../synthetic-data/README.md) · [November 30 report](AI%20Synthetic%20Evaluation/Report%20-%20GTP6.pdf#page=1)
+
+| Measure | November 30 run | Previous full-corpus run |
+| --- | ---: | ---: |
+| Strict passes | 174/250 (69.6%) | 135/250 (54.0%) |
+| Answer-quality passes | 181/250 (72.4%) | 149/250 (59.6%) |
+| Exact target source cited | 217/250 (86.8%) | 181/250 (72.4%) |
+| Quality failures | 54 | 79 |
+| Inconclusive cases | 22 | 36 |
+
+A strict pass requires a grounded, complete answer and a citation to the designated document. The answer-quality measure allows other cited evidence to support the answer. All rates use the 250 planned cases as the denominator. In the November 30 run, the benchmark validator rejected 22 generated questions before synthesis. The remaining 228 were scored. The 15.6 percentage-point increase in strict passes describes the rerun. The questions were generated afresh, both the synthesis and embedding models changed, and the new run used parallel batches. A fixed-question comparison is needed to isolate the effect of either model change. [Evaluation method](../evaluation/README.md#diagnostic-rubric-v5-and-controlled-comparisons) · [Previous full-corpus report](AI%20Synthetic%20Evaluation/Report%20-%20GTP4.pdf#page=1)
+
+## What staff can use it for
+
+- **Find a fact and check its context.** In `ACME-001-q01`, the answer found the 120-person September planning baseline and identified CFO Elena Ortiz as responsible for financial controls. It also distinguished the planning figure from a live headcount. An employee preparing an internal brief could open the company overview and verify both facts. [Case, p. 4](AI%20Synthetic%20Evaluation/Report%20-%20GTP6.pdf#page=4) · [Company overview](../synthetic-data/documents/01-company/acme-001-acme-corporation-company-overview.md)
+- **Locate operational procedures.** In `ACME-037-q01`, the answer cited the Harbor retry contract and correctly listed five total attempts, waits of 1, 2, 4, and 8 minutes, and the dead-letter queue and alert after the final failure. This is useful for an operator looking up the expected retry sequence before investigating an incident. The operator still needs to check what happened in the live system. [Case, p. 91](AI%20Synthetic%20Evaluation/Report%20-%20GTP6.pdf#page=91) · [Harbor retry contract](../synthetic-data/documents/06-architecture/acme-037-adr-004-harbor-connector-retry-contract.md)
+- **Find the rule in effect at a given date.** In `ACME-018-q05`, the answer cited both policy versions and explained that a July draft still uncommitted on August 1 became subject to v2.1 if committed while that version was in force. Procurement staff can use this to find the transition rule, then verify the actual commitment date in ProcureFlow. [Case, p. 47](AI%20Synthetic%20Evaluation/Report%20-%20GTP6.pdf#page=47) · [Archived policy](../synthetic-data/documents/03-policies/acme-018-procurement-policy-v1-4-archived.md) · [Effective policy](../synthetic-data/documents/03-policies/acme-011-procurement-policy-v2-1.md)
+
+## Where human verification is required
+
+| Observed case | What the answer showed | What a person must verify |
+| --- | --- | --- |
+| **Conflicting sources** · `ACME-032-q03` | The answer correctly identified the controlled **365-day** audit retention rule, the draft guide’s **180-day** wording, and the missing evidence of Beacon’s actual configuration. | The operational reviewer checks configuration, sample timestamps, the deletion eligibility calculation, and the deletion-job test before clearing the rollout condition. [Case, p. 80](AI%20Synthetic%20Evaluation/Report%20-%20GTP6.pdf#page=80) · [Security review](../synthetic-data/documents/05-meetings/acme-032-security-retention-review-august-29.md) |
+| **Open decision** · `ACME-027-q02` | The answer flagged that the European hosting region remained undecided and described October 6 as a conditional pilot target. | The project owner checks for an accepted architecture decision and confirmed customer requirements before communicating a hosting location, residency commitment, or pilot date. [Case, p. 67](AI%20Synthetic%20Evaluation/Report%20-%20GTP6.pdf#page=67) · [Hosting decision record](../synthetic-data/documents/06-architecture/acme-038-adr-005-beacon-regional-storage-decision-pending.md) |
+| **Incorrect claim with a valid citation** · `ACME-010-q05` | The answer correctly described joint sign-off and confidently named Morgan Reed as an approver. The cited responsibility matrix assigns IT Operations sign-off to **Jordan Blake** and gives Morgan a verification role. The answer showed no knowledge-gap warning. | The release owner checks the responsibility matrix and the actual signatures before treating the release gate as cleared. [Case, p. 28](AI%20Synthetic%20Evaluation/Report%20-%20GTP6.pdf#page=28) · [Responsibility matrix](../synthetic-data/documents/02-people/acme-010-atlas-delivery-team-and-raci.md) |
+| **False gap** · `ACME-011-q04` | The answer reported that the procurement policy owner and financial-exception contact were missing. The cited policy lists **Elena Ortiz** as the owner and names her as the contact for financial exceptions. | Staff open the full policy when a gap could reflect an incomplete retrieved excerpt. If the controlling document still leaves the question open, route it to the policy owner. [Case, p. 30](AI%20Synthetic%20Evaluation/Report%20-%20GTP6.pdf#page=30) · [Procurement policy](../synthetic-data/documents/03-policies/acme-011-procurement-policy-v2-1.md) |
+
+The evidence supports a pilot with reviewed, low-sensitivity documents and designated owners for corrections. Use **Search** to find source passages and **Synthesis** to draft a summary. Before acting on a consequential answer, staff should open the controlling source, check its date and approval status, and verify any claim about what was actually approved or implemented against the system of record. The evaluation used one fictional workspace. A production decision needs separate evidence about staff workflows, document permissions, real-data handling, response times, and operating costs. [Ask AI user guide](User%20Manual/04-ask-ai.md) · [Usage and cost coverage](User%20Manual/08-usage-and-costs.md)
+
+## Improvements and pilot criteria
+
+1. **Prioritize authoritative sources.** Carry document status, effective date, owner, and supersession links into retrieval and the citation view. Test that active policies outrank drafts for current-policy questions and that archived sources remain available for historical questions. Use the Beacon and procurement examples as regression cases.
+2. **Verify consequential claims against specific passages.** Show the passage that supports a named approver, deadline, threshold, or compliance claim. Where supporting text is missing, prompt the user to open the full document or contact its owner. Retest both the wrong Cedar approver and the false procurement gap before exposing these workflows to pilot users.
+3. **Run a fixed, human-reviewed benchmark.** Reuse the 60 authored Acme questions. Record claim support, exact-source recall, justified gaps, false gaps, and erroneous claims separately. Use identical questions when comparing configurations, and require human sign-off on release-gate, compliance, and customer-commitment cases. [Authored question set](../synthetic-data/reference/evaluation-questions.jsonl)
+4. **Measure the pilot before expanding it.** Compare staff time to find and verify an answer with ordinary document search. Track corrections, unresolved gaps, response times, and actual provider spend. Agree on acceptable results with the sponsor before the pilot. The November 30 Astra results have no application-reported cost estimates, so use provider usage records for spend. [Usage and cost coverage](User%20Manual/08-usage-and-costs.md#know-what-the-numbers-exclude)
