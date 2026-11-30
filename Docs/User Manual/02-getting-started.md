@@ -23,6 +23,8 @@ Names and emails must be nonblank and no more than 255 characters. Emails are tr
 2. Optionally select **Remember me on this device** on a device you trust.
 3. Select **Sign in**. Ask AI opens after authentication succeeds.
 
+![Figure 1. Sign-in screen. Enter your email (1) and password (2), then select Sign in (3). Use Create account (4) when you need a new User account.](figures/sign-in.png)
+
 Remember Me keeps the token in persistent browser storage. Without it, the token is kept in session storage for the browser tab/session. Remember Me does not extend token expiry. Tokens last eight hours by default, and the application does not silently refresh them.
 
 The sample local accounts are `admin@acme.example` / `admin123` and `user@acme.example` / `user123`. They belong to the project's synthetic development data. Use the account details supplied for your actual deployment, not these demonstration credentials.

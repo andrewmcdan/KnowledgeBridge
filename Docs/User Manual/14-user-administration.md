@@ -19,6 +19,8 @@ No match can mean the person has not registered, the search is too narrow, or yo
 4. Select **Confirm grant admin** to apply the change, or **Cancel** to leave the account unchanged. Escape cancels while the action is not busy.
 5. Read the success message and tell the person to sign out and sign in again.
 
+![Figure 11. Grant admin confirmation. Verify the target email (1) before selecting Confirm grant admin (2).](figures/grant-admin.png)
+
 The person receives a new admin role in a newly issued token. Their current session does not automatically change role. A repeated promotion of an already promoted account does not create a second account or reset credentials. Disabled accounts cannot be promoted through this workflow.
 
 ## Understand the authority you are granting

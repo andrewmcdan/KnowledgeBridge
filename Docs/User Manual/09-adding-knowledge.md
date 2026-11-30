@@ -24,6 +24,8 @@ Converted or normalized document text must also fit 1 MiB. A small input file ca
 5. Select **Add to knowledge** and wait for the result.
 6. Inspect the item in **Knowledge list** and confirm its ingestion status.
 
+![Figure 7. Single-file upload. Choose a file (1), review its title (2), and select Add to knowledge (3).](figures/upload-document.png)
+
 A saved record is not necessarily indexed successfully. A document can be accepted and saved but return **FAILED** when the engine could not ingest it. Read its error and use the appropriate [retry procedure](12-managing-knowledge.md); do not immediately upload a duplicate.
 
 ## Optional AI naming
@@ -43,5 +45,7 @@ The administrator must configure the naming provider. A naming failure leaves a 
 The interface creates notes with the type **Manual note**. A title must be nonblank and at most 255 characters. Note content must be nonblank and fit the normalized 1 MiB UTF-8 limit. Optional AI naming does not apply to manual-note creation.
 
 ## Monitor the result
+
+![Figure 8. Knowledge list entry. Match the document title (1) and check the ingestion status (2). This example completed successfully.](figures/ingestion-status.png)
 
 The Knowledge list refreshes every ten seconds while any item is pending or processing. You can also use its refresh button. The list shows character count, source/processing information, and safe failure messages where present. See [Managing knowledge](12-managing-knowledge.md) for the status meanings, editing existing notes, and retrying failed ingestion.

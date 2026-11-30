@@ -17,6 +17,8 @@ The integration uses the configured Jira account's access, not the KnowledgeBrid
 5. Watch the run status and counts. The panel checks a running sync periodically and refreshes the knowledge list when the run finishes.
 6. Review any failures, then confirm the imported items are active and completed before relying on them in Ask AI.
 
+![Figure 10. Jira sync toolbar with a sample project. Check the project selector (1) and then select Sync Jira (2).](figures/jira-sync.png)
+
 Only one active run for a project is allowed at a time. The **Syncing** state disables duplicate requests in this panel. A conflict can mean the project is already being synced elsewhere. Do not assume a large project's run finished just because its first items appeared.
 
 ## Interpret counts and failures

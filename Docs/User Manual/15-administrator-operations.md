@@ -1,6 +1,18 @@
 # 15. Administrator setup and operations
 
-This section is for the person operating the local deployment. Ordinary users should obtain their address and account from that operator. Run commands below from the repository root unless a step states otherwise. These are repository-maintained local-development procedures, not a complete production hosting or identity-management runbook.
+This section is for the person operating the local deployment. Ordinary users should obtain their address and account from that operator. These procedures cover the project's local deployment.
+
+## Get the project files
+
+- **Supplied release package:** Extract the entire ZIP to a local folder. Open the extracted folder that contains `compose.yaml`, `.env.example`, `frontend/`, and `backend/`. If the archive has an outer folder, open the project folder inside it.
+- **GitHub repository:** With Git installed, open PowerShell in the folder where you want to keep the project and run the following commands. If your submission specifies a branch, tag, or commit, check it out before starting the application. The product revision used for this guide appears on the Contents page.
+
+```powershell
+git clone https://github.com/andrewmcdan/KnowledgeBridge.git
+Set-Location KnowledgeBridge
+```
+
+Open PowerShell in the project folder. This is the repository root. Run the remaining commands from this folder unless the step says otherwise.
 
 ## Choose the deployment mode
 

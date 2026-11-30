@@ -95,9 +95,33 @@ class ManualBuilderTests(unittest.TestCase):
         self.assertIn(f"/blob/{source.metadata['source_revision']}/README.md", href)
         self.assertTrue(href.startswith("https://"))
 
-    def test_unsupported_images_fail_instead_of_disappearing(self):
-        with self.assertRaisesRegex(builder.ManualError, "image"):
-            self.source("# 1. Example\n\n![A figure](figure.png)\n")
+    def test_figures_require_local_png_and_caption_in_a_standalone_paragraph(self):
+        (self.directory / "figures").mkdir()
+        self.write("figures/example.png", "Test path")
+        for figure in (
+            "![A figure](figures/missing.png)",
+            "![A figure](https://example.com/figure.png)",
+            "![A figure](figures/../../manual.json)",
+            "![](figures/example.png)",
+            "Text ![A figure](figures/example.png)",
+            "> ![A figure](figures/example.png)",
+        ):
+            with self.subTest(figure=figure), self.assertRaises(builder.ManualError):
+                self.source(f"# 1. Example\n\n{figure}\n")
+
+    @unittest.skipIf(PdfReader is None, "Optional pypdf PDF-structure assertions require pypdf.")
+    def test_pdf_embeds_the_figure_and_caption_on_the_same_page(self):
+        # Small real PNG generated with Pillow, a dependency of ReportLab.
+        from PIL import Image
+
+        figures = self.directory / "figures"
+        figures.mkdir()
+        Image.new("RGB", (900, 520), "teal").save(figures / "example.png")
+        source = self.source("# 1. Example\n\n![Figure 1. Example controls.](figures/example.png)\n")
+        output = self.root / "manual.pdf"
+        builder.build(source, output)
+        page = next(page for page in PdfReader(output).pages if "Figure 1. Example controls." in page.extract_text())
+        self.assertEqual(len(page.images), 1)
 
     def test_non_pdf_output_cannot_overwrite_markdown_source(self):
         source = self.source()
