@@ -112,3 +112,7 @@ docker compose -f compose.yaml -f compose.mock.yaml config --quiet
 ```
 
 Backend checks require Java 21 and Docker for Testcontainers and enforce formatting and the 100% line and branch coverage gate. [GitHub Actions](.github/workflows/ci.yml) runs the application and development configuration checks. Run [live-engine checks](scripts/README.md) separately with your configured provider.
+
+## Licensing
+
+The project's original software and documentation are available under the [MIT License](LICENSE). See the [third-party notices](THIRD_PARTY_NOTICES.md) for the Gradle Wrapper, gbrain, FFmpeg, and other upstream components.
