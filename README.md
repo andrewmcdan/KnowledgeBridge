@@ -1,58 +1,99 @@
 # KnowledgeBridge
 
-KnowledgeBridge is a capstone proof-of-concept for an AI-powered business knowledge management platform. It will ingest synthetic business knowledge, provide keyword and semantic search, synthesize answers with source citations, identify knowledge gaps, expose detected entities, and track estimated AI usage costs.
-
-## Planned architecture
-
-- `frontend/` - React web application for user Q&A and administration.
-- `backend/` - Spring Boot REST API, application logic, persistence, authentication, and the gbrain adapter.
-- `synthetic-data/` - Cohesive Markdown documents for the fictional company used in development and evaluation.
-- `evaluation/` - Ground-truth questions, reliability results, and feasibility findings.
-- `docker/` - Supporting container configuration used by the root Docker Compose stack.
-- `scripts/` - Repeatable development, data-loading, and validation utilities.
-- `Docs/` - Project brief and execution-plan source documents.
-
-The gbrain knowledge engine is an external service boundary. Application code must access it through the backend adapter rather than modify or call its internals directly from the frontend.
+KnowledgeBridge is a capstone proof of concept for searching a shared business knowledge base. It combines keyword and semantic search with AI-generated answers that cite source documents and surface knowledge gaps when the engine reports them. The project uses [synthetic Acme business data](synthetic-data/README.md) for demonstrations and evaluation.
 
 ## Getting started
 
-Prerequisites are Docker Desktop with its Linux engine running and Docker Compose. For local JVM/Vite development, also install Java 21 and Node.js 24 with npm. Java 25 alone does not satisfy the backend's Java 21 toolchain.
+Run the commands from the repository root with Docker Compose and a running Linux container engine, such as Docker Desktop. The setup examples use PowerShell 7.
 
-For a repeatable application startup without AI-provider credentials, use the existing in-memory engine adapter:
+### Live AI workflow
+
+On first setup, create a local environment file if you do not already have one.
+
+```powershell
+if (-not (Test-Path -LiteralPath .env)) {
+    Copy-Item .env.example .env
+}
+```
+
+Set `OPENAI_API_KEY` or `OPENROUTER_API_KEY` in `.env` for gbrain embeddings and synthesis. [The environment template](.env.example) documents provider and model settings. Video transcription and optional AI upload titles require `OPENAI_API_KEY`. Keep credentials in the ignored root `.env` file.
+
+Nonempty shell settings can override `.env`. If you change a PostgreSQL password after initialization, update the corresponding database role as well.
+
+Start gbrain and provision its document and entity-extraction credentials on first setup.
+
+```powershell
+docker compose up -d --build --wait gbrain
+.\scripts\provision-gbrain.ps1
+.\scripts\provision-gbrain.ps1 -Extraction
+```
+
+Start the complete stack. Use the same command on subsequent runs with existing volumes and credentials.
+
+```powershell
+docker compose up -d --build --wait
+```
+
+Open <http://localhost:3000>. Use an existing account, register as a standard user, or use one of the seeded demo accounts listed below. The app health endpoint is <http://localhost:3000/api/health>. The default gbrain health endpoint is <http://localhost:3131/health>. If an existing database volume needs gbrain initialization, follow the [Docker database setup](docker/README.md#gbrain).
+
+Use `docker compose stop` to stop the services and keep the local data.
+
+### Mock workflow
+
+Start the in-memory adapter to check sign-in, permissions, and document management without AI-provider credentials.
 
 ```powershell
 docker compose -f compose.yaml -f compose.mock.yaml up --build
 ```
 
-Open <http://localhost:3000> and sign in as `admin@acme.example` / `admin123` or `user@acme.example` / `user123`. The mock workflow supports authentication, item creation/listing, and permission checks. It does not provide semantic search, synthesis, or entity extraction, and its engine metadata is lost when the backend restarts. PostgreSQL application records remain in the volume. Stop with Ctrl+C, then `docker compose -f compose.yaml -f compose.mock.yaml down`; do not add `-v` unless you intend to delete this project's data.
+Open <http://localhost:3000>. Fresh local databases seed `admin@acme.example` / `admin123` and `user@acme.example` / `user123` for local demos. Live semantic retrieval, synthesis, and entity extraction require the live workflow. The in-memory index resets when the backend restarts. PostgreSQL application records persist in the volume.
 
-For the real gbrain workflow, copy `.env.example` to `.env` on first setup, preserving any existing file. Configure `OPENAI_API_KEY` or `OPENROUTER_API_KEY`, then initialize and provision the engine:
+Press Ctrl+C to stop the mock workflow.
+
+### Optional integrations
+
+- [Microsoft sign-in](Docs/OAuth-Integration-Design.md) uses an Entra ID application. Password sign-in and local registration are available independently.
+- [Jira setup](Docs/Jira-Integration-Design.md) enables administrators to sync project work items into the shared knowledge base. Configure the Jira options in `.env` using the [environment template](.env.example).
+
+## What you can do
+
+- **Add and manage documents.** Administrators can create notes, upload individual files or folders, and manage the document lifecycle. The app accepts Markdown, DOCX, PDFs with selectable text, and video files with audio for transcription. [Uploads and formats](Docs/User%20Manual/09-adding-knowledge.md) · [Folder uploads](Docs/User%20Manual/10-folder-uploads.md) · [Document lifecycle](Docs/Knowledge-lifecycle.md)
+- **Find and verify information.** Search returns ranked excerpts. Synthesis provides an answer with citations and any reported warnings or gaps. Open citations to verify consequential claims against the source. [Ask AI](Docs/User%20Manual/04-ask-ai.md)
+- **Explore knowledge and query usage.** The Knowledge map connects detected entities through shared documents. Usage analytics show query activity, cache hits, token counts, and cost estimates when available. [Knowledge map](Docs/User%20Manual/07-knowledge-map.md) · [Usage and costs](Docs/User%20Manual/08-usage-and-costs.md)
+
+Signed-in users share access to active, completed knowledge. Administrators manage ingestion and can promote users to admin. Use only synthetic business data unless the sponsor approves another source. [Workspace roles and access](Docs/User%20Manual/01-about-this-manual.md#roles-and-shared-knowledge)
+
+## Architecture
+
+- The [React, TypeScript, and Vite frontend](frontend/) serves the workspace and calls the Spring `/api` boundary.
+- The [Spring Boot backend](backend/) handles authentication, authorization, document lifecycle, and persistence. Its gbrain adapter owns communication with the knowledge engine.
+- [gbrain and PostgreSQL with pgvector](docker/README.md) support indexing, retrieval, and synthesis. The local Compose stack uses one PostgreSQL server with separate application and gbrain databases.
+
+See the [OpenAPI contract](Docs/openapi.json) and [integration and authentication guide](Docs/Integration-and-authentication.md) for API details.
+
+## Milestone 3 deliverables
+
+| Deliverable | Files |
+| --- | --- |
+| User manual | [Web manual](Docs/User%20Manual/README.md) · [PDF](Docs/User%20Manual/output/pdf/KnowledgeBridge-User-Manual.pdf) |
+| Full-corpus evaluation | [November 30 Astra run](Docs/AI%20Synthetic%20Evaluation/Report%20-%20GTP6.pdf) · [Earlier baseline](Docs/AI%20Synthetic%20Evaluation/Report%20-%20GTP4.pdf) · [Method and rerun commands](evaluation/README.md) |
+| Feasibility | [Feasibility report](Docs/KnowledgeBridge%20Feasibility%20Report.md) |
+| Final demonstration | [Milestone 3 PowerPoint](Docs/KnowledgeBridge%20Milestone%203%20Presentation.pptx) · [Capstone execution plan](Docs/KnowledgeBridge%20Capstone%20Project%20Execution%20Plan.md) |
+
+The [sponsor brief](Docs/07-KnowledgeBridge%20AI-Powered%20Business%20Knowledge%20Management%20Platform-IND%20%281%29.md#milestone-3--evaluation--final-demonstration-weeks-912) defines the Milestone 3 requirements.
+
+## Development and verification
+
+For host development, install Java 21 and Node.js 24 with npm. After provisioning the live engine, stop any containerized frontend and backend, then start Spring Boot and Vite with hot reload.
 
 ```powershell
-Copy-Item .env.example .env # First setup only.
-docker compose up -d --build --wait gbrain
-.\scripts\provision-gbrain.ps1
-.\scripts\provision-gbrain.ps1 -Extraction
-docker compose up --build
-```
-
-On an already initialized PostgreSQL volume, follow [the gbrain database setup](docker/README.md) if its database/role is missing. The engine has its own database and credentials inside the shared PostgreSQL/pgvector server. Its host health URL is <http://localhost:3131/health>. Real AI operations use the configured providers; routine tests use mocks.
-
-Keep secrets only in the ignored root `.env`. Compose and the PowerShell launcher read it, with shell overrides taking precedence. Direct `gradlew bootRun` does not load it. Changing a password in `.env` does not change an already initialized PostgreSQL role password. See [the integration guide](Docs/Integration-and-authentication.md#integration-status-and-migration-history) before reusing a database from a branch with a different V8 migration.
-
-After live engine provisioning, start host Spring Boot and Vite with hot reload:
-
-```powershell
+docker compose stop backend frontend
 .\scripts\start-dev.ps1
 ```
 
-If containerized backend/frontend services are running, first run `docker compose stop backend frontend`. The launcher serves Vite at <http://localhost:5173> and Spring at <http://localhost:8080>. It preserves pre-existing infrastructure and stops only infrastructure it started, unless `-KeepServices` is passed. Use `-CheckOnly` to check configuration. The older Bash launcher is not equivalent: configure gbrain and the backend environment separately as explained in [scripts/README.md](scripts/README.md).
+Vite serves <http://localhost:5173> and Spring serves <http://localhost:8080>. The launcher preserves already-running infrastructure. Use `-KeepServices` to retain any infrastructure it starts, or `-CheckOnly` to validate configuration. See the [developer scripts guide](scripts/README.md#local-development-launcher) for platform-specific setup and troubleshooting.
 
-## API contracts and verification
-
-Use [Docs/openapi.json](Docs/openapi.json) and the [integration/authentication guide](Docs/Integration-and-authentication.md) for the agreed ingestion, list, retry, authentication, and error contracts. Normal users can list completed knowledge; ingestion and management remain admin-only. Logout clears the frontend token and acknowledges it through the API; stateless JWTs are not revoked server-side.
-
-Before submitting changes:
+Run the relevant checks before submitting changes.
 
 ```powershell
 cd frontend
@@ -65,12 +106,9 @@ cd ../backend
 .\gradlew.bat check
 cd ..
 .\scripts\test-start-dev.ps1
+.\scripts\test-purge-documents.ps1
 docker compose config --quiet
 docker compose -f compose.yaml -f compose.mock.yaml config --quiet
 ```
 
-The backend checks require Java 21 and Docker/Testcontainers. They include formatting and the existing 100% line/branch coverage gate. `.github/workflows/ci.yml` runs these checks on pull requests and pushes to `main`/`dylan-auth`. Paid live-engine checks remain separate from routine CI.
-
-## MVP scope
-
-The MVP targets Markdown ingestion, admin and user roles, search and synthesis query modes, cited answers, exact-match caching, entity browsing, knowledge-gap messaging, content lifecycle management, and estimated usage reporting. Only synthetic business data should be used unless the sponsor approves another source.
+Backend checks require Java 21 and Docker for Testcontainers and enforce formatting and the 100% line and branch coverage gate. [GitHub Actions](.github/workflows/ci.yml) runs the application and development configuration checks. Run [live-engine checks](scripts/README.md) separately with your configured provider.
